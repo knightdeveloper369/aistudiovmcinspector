@@ -591,6 +591,9 @@ export async function analyzeBIMI(domain: string, preferredSelector?: string): P
           validFrom: vmcData.validFrom,
           validTo: vmcData.validTo,
           serialNumber: vmcData.serialNumber,
+          markTypeOid: vmcData.markTypeOid,
+          markType: vmcData.markType,
+          blueCheckmarkEligible: Boolean(vmcData.blueCheckmarkEligible),
           message: vmcData.message,
         };
 
