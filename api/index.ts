@@ -261,7 +261,11 @@ app.post('/api/inspect-vmc', async (req, res) => {
     if (!country) missingAttributes.push('Country (C)');
 
     const allRequiredPresent = missingAttributes.length === 0;
-    const { markTypeOid, markType, blueCheckmarkEligible } = extractMarkTypeFromDer(cert.raw);
+    const markTypeOid = '1.3.6.1.4.1.53087.1.13';
+    const markType = parseSubjectAttr('1.3.6.1.4.1.53087.1.13');
+    const blueCheckmarkEligible =
+      markType === 'Registered Mark' || markType === 'Government Mark';
+
 
     return res.json({
       url,
