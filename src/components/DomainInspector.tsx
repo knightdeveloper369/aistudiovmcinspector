@@ -26,8 +26,6 @@ interface DomainInspectorProps {
 
 const PRESET_DOMAINS = [
   { name: 'cnn.com', label: 'CNN (BIMI & VMC Live)', selector: '' },
-  { name: 'bankofamerica.com', label: 'Bank of America (VMC Live)', selector: '' },
-  { name: 'vodafoneidea.com', label: 'Vodafone Idea (Missing Locality L)', selector: '' },
   { name: 'ebay.com', label: 'eBay (BIMI Live)', selector: '' },
   { name: 'google.com', label: 'Google (DMARC Enforced)', selector: '20230601' },
 ];
@@ -488,55 +486,43 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
                     ? 'Self-asserted (No VMC - Gmail & Apple Mail require VMC)'
                     : 'Missing',
               },
-              {
-                label: 'Preferred by Gmail: Subject DN (O, L, ST, C) — Advisory',
-                passed: Boolean(result.bimi.vmcSubjectDn?.allRequiredPresent),
-                note: result.bimi.vmcSubjectDn
-                  ? result.bimi.vmcSubjectDn.allRequiredPresent
-                    ? 'All 4 preferred attributes present (O, L, ST, C)'
-                    : `Missing: ${result.bimi.vmcSubjectDn.missingAttributes.join(', ')} (advisory)`
-                  : result.bimi.vmcStatus === 'vmc-configured'
-                  ? 'Unable to fetch or parse remote VMC PEM'
-                  : 'VMC not configured',
-              },
-              {
-                label: 'Mark Type OID 1.3.6.1.4.1.53087.1.13 (Blue Checkmark)',
-                passed: Boolean(result.bimi.vmcSubjectDn?.blueCheckmarkEligible),
-                note: result.bimi.vmcSubjectDn
-                  ? result.bimi.vmcSubjectDn.blueCheckmarkEligible
-                    ? `${result.bimi.vmcSubjectDn.markType} (eligible for blue checkmark)`
-                    : `${result.bimi.vmcSubjectDn.markType || 'Not found'} (no blue checkmark in Gmail)`
-                  : result.bimi.vmcStatus === 'vmc-configured'
-                  ? 'Unable to fetch or parse remote VMC PEM'
-                  : 'VMC not configured',
-              },
             ]}
           >
-            {/* Visual Inspection Panel for VMC Subject DN & Mark Type */}
+            {/* Gmail Checklist Group: Subject DN Inspection + Mark Type Check */}
             {result.bimi.vmcSubjectDn && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/90 border border-slate-700/80 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
                   <div className="flex items-center gap-2">
-                    <Award className="w-5 h-5 text-amber-400 shrink-0" />
-                    <div>
-                      <h4 className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
-                        <span>Verified Mark Certificate (VMC) Subject DN Inspection</span>
-                        <span
-                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                            result.bimi.vmcSubjectDn.allRequiredPresent
-                              ? 'bg-emerald-950 text-emerald-300 border-emerald-800/80'
-                              : 'bg-amber-950 text-amber-300 border-amber-800/80'
-                          }`}
-                        >
-                          {result.bimi.vmcSubjectDn.allRequiredPresent
-                            ? 'Gmail-Preferred O/L/ST/C Present'
-                            : 'Advisory: O/L/ST/C Incomplete'}
-                        </span>
-                      </h4>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Possible checklist (preferred by Gmail — advised by a Gmail SME, no official Google doc published): include Organization (O), Locality (L), State/Province (ST), and Country (C).
-                      </p>
-                    </div>
+                    <Award className="w-5 h-5 text-blue-400 shrink-0" />
+                    <h4 className="text-sm sm:text-base font-bold uppercase tracking-wider text-white">
+                      Gmail Checklist
+                    </h4>
+                  </div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                    Advisory
+                  </span>
+                </div>
+
+                {/* Subsection 1: Verified Mark Certificate (VMC) Subject DN Inspection */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                  <div>
+                    <h5 className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+                      <span>Verified Mark Certificate (VMC) Subject DN Inspection</span>
+                      <span
+                        className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                          result.bimi.vmcSubjectDn.allRequiredPresent
+                            ? 'bg-emerald-950 text-emerald-300 border-emerald-800/80'
+                            : 'bg-amber-950 text-amber-300 border-amber-800/80'
+                        }`}
+                      >
+                        {result.bimi.vmcSubjectDn.allRequiredPresent
+                          ? 'Gmail-Preferred O/L/ST/C Present'
+                          : 'Advisory: O/L/ST/C Incomplete'}
+                      </span>
+                    </h5>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Possible checklist (preferred by Gmail — advised by a Gmail SME, no official Google doc published): include Organization (O), Locality (L), State/Province (ST), and Country (C).
+                    </p>
                   </div>
                 </div>
 
@@ -703,40 +689,35 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
                   </div>
                 </div>
 
-                {/* Mark Type OID 1.3.6.1.4.1.53087.1.13 */}
-                <div
-                  className={`p-3.5 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-                    result.bimi.vmcSubjectDn.blueCheckmarkEligible
-                      ? 'bg-blue-950/30 border-blue-800/70'
-                      : 'bg-amber-950/20 border-amber-800/60'
-                  }`}
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-bold text-slate-300">
-                        {result.bimi.vmcSubjectDn.markTypeOid || '1.3.6.1.4.1.53087.1.13'}
-                      </span>
-                      <span className="font-semibold text-white">Subject Mark Type</span>
-                    </div>
-                    <p className="text-[11px] text-slate-400">
-                      Gmail blue checkmark applies to <strong>Registered Mark</strong> or <strong>Government Mark</strong> only (not <strong>Prior Use Mark</strong> or <strong>Modified Registered Mark</strong>).
-                    </p>
-                  </div>
-                  <div className="shrink-0 sm:text-right">
-                    <span
-                      className={`font-mono text-xs font-bold block ${
-                        result.bimi.vmcSubjectDn.blueCheckmarkEligible ? 'text-blue-300' : 'text-amber-300'
+                {/* Subsection 2: Mark Type Check (OID 1.3.6.1.4.1.53087.1.13) */}
+                {(() => {
+                  const oid = result.bimi.vmcSubjectDn.markTypeOid || '1.3.6.1.4.1.53087.1.13';
+                  const markType = result.bimi.vmcSubjectDn.markType || 'None';
+                  const isBlue = Boolean(result.bimi.vmcSubjectDn.blueCheckmarkEligible);
+                  return (
+                    <div
+                      className={`p-4 rounded-xl border text-xs space-y-1.5 ${
+                        isBlue
+                          ? 'bg-blue-950/30 border-blue-700/60'
+                          : 'bg-yellow-950/25 border-yellow-700/50'
                       }`}
                     >
-                      {result.bimi.vmcSubjectDn.markType || 'None'}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      {result.bimi.vmcSubjectDn.blueCheckmarkEligible
-                        ? 'Eligible for Blue Checkmark'
-                        : 'No Blue Checkmark'}
-                    </span>
-                  </div>
-                </div>
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                        <span>Mark Type Check</span>
+                      </h5>
+                      <p
+                        className={`font-mono text-xs sm:text-sm font-semibold break-words ${
+                          isBlue ? 'text-blue-400' : 'text-yellow-400'
+                        }`}
+                      >
+                        Mark Type Check (OID {oid} = &quot;{markType}&quot;)-{isBlue ? 'Blue Checkmark' : 'No Blue Checkmark'}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Gmail displays the blue checkmark for <strong>Registered Mark</strong> or <strong>Government Mark</strong>. <strong>Prior Use Mark</strong> and <strong>Modified Registered Mark</strong> do not display a blue checkmark.
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 {/* Issuer & Raw Subject Info */}
                 {(result.bimi.vmcSubjectDn.issuer || result.bimi.vmcSubjectDn.rawSubject) && (
@@ -881,17 +862,25 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
             </div>
           ))}
 
-          {/* Card 5: Gmail Checklist (separate green tick for O/L/ST/C and blue tick for blue checkmark) */}
+          {/* Card 5: Gmail Checklist (green tick for O/L/ST/C; blue tick for Registered/Government Mark; NO red cross for Prior Use / Modified Registered Mark) */}
           {(() => {
             const subjectDnPassed = result ? Boolean(result.bimi.vmcSubjectDn?.allRequiredPresent) : null;
+            const markTypeRaw = result?.bimi.vmcSubjectDn?.markType ?? null;
+            const normalizedMark = (markTypeRaw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const isPriorOrModified =
+              normalizedMark === 'prior use mark' || normalizedMark === 'modified registered mark';
             const blueCheckmarkPassed = result ? Boolean(result.bimi.vmcSubjectDn?.blueCheckmarkEligible) : null;
+            const markTypeOid = result?.bimi.vmcSubjectDn?.markTypeOid || '1.3.6.1.4.1.53087.1.13';
+
             const cardBorder =
               subjectDnPassed === true && blueCheckmarkPassed === true
                 ? 'bg-slate-900/60 border-blue-700/60'
-                : subjectDnPassed === false && blueCheckmarkPassed === false
+                : subjectDnPassed === true && isPriorOrModified
+                ? 'bg-slate-900/60 border-yellow-700/50'
+                : subjectDnPassed === false && !isPriorOrModified && blueCheckmarkPassed === false
                 ? 'bg-red-950/20 border-red-800/60'
                 : subjectDnPassed !== null
-                ? 'bg-amber-950/15 border-amber-700/50'
+                ? 'bg-slate-900/50 border-slate-700/70'
                 : 'bg-slate-900/40 border-slate-800';
 
             return (
@@ -928,7 +917,7 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
                         >
                           <Check className="w-4 h-4" strokeWidth={3} />
                         </div>
-                      ) : (
+                      ) : !isPriorOrModified ? (
                         <div
                           className="w-7 h-7 rounded-lg bg-red-600/25 border border-red-500/50 text-red-400 flex items-center justify-center"
                           title="Gmail Blue Checkmark Not Eligible"
@@ -936,7 +925,7 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
                         >
                           <X className="w-4 h-4" strokeWidth={3} />
                         </div>
-                      )}
+                      ) : null}
                     </div>
                   )}
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
@@ -968,14 +957,26 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
                   <div className="flex items-start gap-2">
                     {blueCheckmarkPassed === true ? (
                       <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" strokeWidth={3} />
+                    ) : isPriorOrModified ? (
+                      <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0 mt-1.5" />
                     ) : blueCheckmarkPassed === false ? (
                       <X className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" strokeWidth={3} />
                     ) : (
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0 mt-1.5" />
                     )}
-                    <span className="text-slate-300 leading-snug">
-                      Blue checkmark: <code className="text-blue-400">Registered Mark</code> or <code className="text-blue-400">Government Mark</code>
-                    </span>
+                    {result?.bimi.vmcSubjectDn ? (
+                      <span
+                        className={`leading-snug font-semibold break-words ${
+                          blueCheckmarkPassed ? 'text-blue-400' : 'text-yellow-400'
+                        }`}
+                      >
+                        Mark Type Check (OID {markTypeOid} = &quot;{markTypeRaw || 'None'}&quot;)-{blueCheckmarkPassed ? 'Blue Checkmark' : 'No Blue Checkmark'}
+                      </span>
+                    ) : (
+                      <span className="text-slate-300 leading-snug">
+                        Blue checkmark: <code className="text-blue-400">Registered Mark</code> or <code className="text-blue-400">Government Mark</code>
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
