@@ -1,6 +1,0 @@
-{
-  "name": "VMC Inspector",
-  "description": "Comprehensive BIMI & Verified Mark Certificate (VMC) Inspector: check SPF, DKIM, DMARC, BIMI DNS records, validate SVG Tiny P/S compliance, and verify file hashes.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
