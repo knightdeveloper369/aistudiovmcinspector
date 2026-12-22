@@ -12,7 +12,13 @@ interface RecordCardProps {
   issues: string[];
   recommendations: string[];
   guides: StepGuide[];
-  criteria: { label: string; passed: boolean; note?: string }[];
+  criteria: {
+    label: string;
+    passed: boolean;
+    note?: string;
+    noteClassName?: string;
+    variant?: 'default' | 'info-blue' | 'info-yellow';
+  }[];
   actionButton?: {
     label: string;
     onClick: () => void;
@@ -105,32 +111,46 @@ export const RecordCard: React.FC<RecordCardProps> = ({
 
         {/* Criteria Checklist */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-slate-800/60">
-          {criteria.map((item, idx) => (
-            <div
-              key={idx}
-              className={`flex items-start gap-2 p-2 rounded-lg text-xs border ${
-                item.passed
-                  ? 'bg-emerald-950/30 border-emerald-800/40 text-emerald-200'
-                  : 'bg-red-950/30 border-red-800/40 text-red-200'
-              }`}
-            >
-              {item.passed ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              ) : (
-                <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-              )}
-              <div>
-                <span className="font-medium">{item.label}</span>
-                {item.note && <p className="text-[11px] opacity-80 mt-0.5">{item.note}</p>}
+          {criteria.map((item, idx) => {
+            const isInfoBlue = item.variant === 'info-blue';
+            const isInfoYellow = item.variant === 'info-yellow';
+            const cardStyle = isInfoBlue
+              ? 'bg-blue-950/30 border-blue-700/50 text-blue-200'
+              : isInfoYellow
+              ? 'bg-yellow-950/25 border-yellow-700/50 text-yellow-200'
+              : item.passed
+              ? 'bg-emerald-950/30 border-emerald-800/40 text-emerald-200'
+              : 'bg-red-950/30 border-red-800/40 text-red-200';
+
+            return (
+              <div
+                key={idx}
+                className={`flex items-start gap-2 p-2 rounded-lg text-xs border ${cardStyle}`}
+              >
+                {isInfoBlue ? (
+                  <Check className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" strokeWidth={3} />
+                ) : isInfoYellow ? (
+                  <Info className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+                ) : item.passed ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <span className="font-medium">{item.label}</span>
+                  {item.note && (
+                    <p className={`text-[11px] mt-0.5 ${item.noteClassName || 'opacity-80'}`}>
+                      {item.note}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       <div className="p-5 sm:p-6 space-y-4">
-        {children}
-
         {/* Raw DNS Record Display */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
@@ -167,6 +187,8 @@ export const RecordCard: React.FC<RecordCardProps> = ({
             </div>
           )}
         </div>
+
+        {children}
 
         {/* Issues List (Red Highlights) */}
         {issues.length > 0 && (
