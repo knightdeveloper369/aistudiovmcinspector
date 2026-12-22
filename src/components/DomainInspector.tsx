@@ -831,22 +831,6 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
                 </>
               ),
             },
-            {
-              num: 5,
-              title: 'VMC Subject DN & Mark Type',
-              passed: result
-                ? Boolean(
-                    result.bimi.vmcSubjectDn?.allRequiredPresent &&
-                      result.bimi.vmcSubjectDn?.blueCheckmarkEligible
-                  )
-                : null,
-              numColor: 'bg-amber-600/20 text-amber-400',
-              description: (
-                <>
-                  Preferred by Gmail (advisory): <code className="text-amber-400">O</code>, <code className="text-amber-400">L</code>, <code className="text-amber-400">ST</code>, <code className="text-amber-400">C</code>. Blue checkmark requires Mark Type <code className="text-amber-400">Registered Mark</code> or <code className="text-amber-400">Government Mark</code>.
-                </>
-              ),
-            },
           ] as const).map((item) => (
             <div
               key={item.num}
@@ -896,6 +880,107 @@ export const DomainInspector: React.FC<DomainInspectorProps> = ({ onInspectSvgUr
               <p className="text-xs text-slate-400 leading-relaxed">{item.description}</p>
             </div>
           ))}
+
+          {/* Card 5: Gmail Checklist (separate green tick for O/L/ST/C and blue tick for blue checkmark) */}
+          {(() => {
+            const subjectDnPassed = result ? Boolean(result.bimi.vmcSubjectDn?.allRequiredPresent) : null;
+            const blueCheckmarkPassed = result ? Boolean(result.bimi.vmcSubjectDn?.blueCheckmarkEligible) : null;
+            const cardBorder =
+              subjectDnPassed === true && blueCheckmarkPassed === true
+                ? 'bg-slate-900/60 border-blue-700/60'
+                : subjectDnPassed === false && blueCheckmarkPassed === false
+                ? 'bg-red-950/20 border-red-800/60'
+                : subjectDnPassed !== null
+                ? 'bg-amber-950/15 border-amber-700/50'
+                : 'bg-slate-900/40 border-slate-800';
+
+            return (
+              <div className={`p-5 rounded-2xl border space-y-3 transition-colors ${cardBorder}`}>
+                <div className="flex items-center justify-between">
+                  {result === null ? (
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs bg-amber-600/20 text-amber-400">
+                      5
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      {subjectDnPassed ? (
+                        <div
+                          className="w-7 h-7 rounded-lg bg-emerald-600/25 border border-emerald-500/50 text-emerald-400 flex items-center justify-center"
+                          title="Subject DN O/L/ST/C Passed"
+                          aria-label="Subject DN O/L/ST/C Passed"
+                        >
+                          <Check className="w-4 h-4" strokeWidth={3} />
+                        </div>
+                      ) : (
+                        <div
+                          className="w-7 h-7 rounded-lg bg-red-600/25 border border-red-500/50 text-red-400 flex items-center justify-center"
+                          title="Subject DN O/L/ST/C Failed"
+                          aria-label="Subject DN O/L/ST/C Failed"
+                        >
+                          <X className="w-4 h-4" strokeWidth={3} />
+                        </div>
+                      )}
+                      {blueCheckmarkPassed ? (
+                        <div
+                          className="w-7 h-7 rounded-lg bg-blue-600/25 border border-blue-500/60 text-blue-400 flex items-center justify-center"
+                          title="Gmail Blue Checkmark Eligible"
+                          aria-label="Gmail Blue Checkmark Eligible"
+                        >
+                          <Check className="w-4 h-4" strokeWidth={3} />
+                        </div>
+                      ) : (
+                        <div
+                          className="w-7 h-7 rounded-lg bg-red-600/25 border border-red-500/50 text-red-400 flex items-center justify-center"
+                          title="Gmail Blue Checkmark Not Eligible"
+                          aria-label="Gmail Blue Checkmark Not Eligible"
+                        >
+                          <X className="w-4 h-4" strokeWidth={3} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    Advisory
+                  </span>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-white text-sm">Gmail Checklist</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    VMC Subject DN &amp; Mark Type
+                  </p>
+                </div>
+
+                <div className="space-y-2 text-[11px]">
+                  <div className="flex items-start gap-2">
+                    {subjectDnPassed === true ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" strokeWidth={3} />
+                    ) : subjectDnPassed === false ? (
+                      <X className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" strokeWidth={3} />
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 mt-1.5" />
+                    )}
+                    <span className="text-slate-300 leading-snug">
+                      Subject DN: <code className="text-emerald-400">O/L/ST/C</code> preferred by Gmail
+                    </span>
+                  </div>
+
+                  <div className="flex items-start gap-2">
+                    {blueCheckmarkPassed === true ? (
+                      <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" strokeWidth={3} />
+                    ) : blueCheckmarkPassed === false ? (
+                      <X className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" strokeWidth={3} />
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0 mt-1.5" />
+                    )}
+                    <span className="text-slate-300 leading-snug">
+                      Blue checkmark: <code className="text-blue-400">Registered Mark</code> or <code className="text-blue-400">Government Mark</code>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
     </div>
