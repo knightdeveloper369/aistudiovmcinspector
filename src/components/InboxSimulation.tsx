@@ -320,28 +320,37 @@ export const InboxSimulation: React.FC<InboxSimulationProps> = ({ analysis }) =>
         </div>
       ) : null}
 
-      {/* VMC PEM Certificate Subject DN (O, L, ST, C) Display Panel */}
+      {/* Gmail Checklist Group: Subject DN Inspection + Mark Type Check */}
       {vmcCertUrl && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-950 border border-slate-700/80 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
-              <Award className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-white">
-                BIMI VMC PEM Certificate Subject DN Attributes
-              </span>
+              <Award className="w-4 h-4 text-blue-400 shrink-0" />
+              <h4 className="text-sm font-bold uppercase tracking-wider text-white">
+                Gmail Checklist
+              </h4>
             </div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              Advisory
+            </span>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-bold text-white">
+              Verified Mark Certificate (VMC) Subject DN Inspection
+            </span>
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                   vmcSubjectDnCheck.blueCheckmarkEligible
-                    ? 'bg-blue-950 text-blue-300 border-blue-800'
-                    : 'bg-amber-950 text-amber-300 border-amber-800'
+                    ? 'bg-blue-950 text-blue-400 border-blue-700'
+                    : 'bg-yellow-950/60 text-yellow-400 border-yellow-700/60'
                 }`}
               >
                 {vmcSubjectDnCheck.blueCheckmarkEligible
-                  ? `Blue Checkmark Eligible: ${vmcSubjectDnCheck.markType}`
+                  ? `${vmcSubjectDnCheck.markType}-Blue Checkmark`
                   : vmcSubjectDnCheck.markType
-                  ? `No Blue Checkmark: ${vmcSubjectDnCheck.markType}`
+                  ? `${vmcSubjectDnCheck.markType}-No Blue Checkmark`
                   : 'Mark Type Not Verified'}
               </span>
               <span
@@ -530,39 +539,27 @@ export const InboxSimulation: React.FC<InboxSimulationProps> = ({ analysis }) =>
             </div>
           </div>
 
-          {/* Mark Type OID 1.3.6.1.4.1.53087.1.13 */}
+          {/* Subsection 2: Mark Type Check (OID 1.3.6.1.4.1.53087.1.13) */}
           <div
-            className={`p-3.5 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+            className={`p-4 rounded-xl border text-xs space-y-1.5 ${
               vmcSubjectDnCheck.blueCheckmarkEligible
-                ? 'bg-blue-950/30 border-blue-800/70'
-                : 'bg-amber-950/20 border-amber-800/60'
+                ? 'bg-blue-950/30 border-blue-700/60'
+                : 'bg-yellow-950/25 border-yellow-700/50'
             }`}
           >
-            <div className="space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-bold text-slate-300">
-                  1.3.6.1.4.1.53087.1.13
-                </span>
-                <span className="font-semibold text-white">Mark Type (Blue Checkmark Eligibility)</span>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Blue checkmark displays in Gmail only for <strong>Registered Mark</strong> or <strong>Government Mark</strong>. <strong>Prior Use Mark</strong> and <strong>Modified Registered Mark</strong> do not receive the blue checkmark.
-              </p>
-            </div>
-            <div className="shrink-0 text-right">
-              <span
-                className={`font-mono text-xs font-bold block ${
-                  vmcSubjectDnCheck.blueCheckmarkEligible ? 'text-blue-300' : 'text-amber-300'
-                }`}
-              >
-                {vmcSubjectDnCheck.markType || 'None'}
-              </span>
-              <span className="text-[10px] text-slate-400">
-                {vmcSubjectDnCheck.blueCheckmarkEligible
-                  ? 'Verified Mark Certificate (Blue Checkmark)'
-                  : 'No Gmail Blue Checkmark'}
-              </span>
-            </div>
+            <h5 className="text-xs font-bold uppercase tracking-wider text-white">
+              Mark Type Check
+            </h5>
+            <p
+              className={`font-mono text-xs sm:text-sm font-semibold break-words ${
+                vmcSubjectDnCheck.blueCheckmarkEligible ? 'text-blue-400' : 'text-yellow-400'
+              }`}
+            >
+              Mark Type Check (OID {vmcSubjectDnCheck.markTypeOid || '1.3.6.1.4.1.53087.1.13'} = &quot;{vmcSubjectDnCheck.markType || 'None'}&quot;)-{vmcSubjectDnCheck.blueCheckmarkEligible ? 'Blue Checkmark' : 'No Blue Checkmark'}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Blue checkmark displays in Gmail for <strong>Registered Mark</strong> or <strong>Government Mark</strong>. <strong>Prior Use Mark</strong> and <strong>Modified Registered Mark</strong> do not display a blue checkmark.
+            </p>
           </div>
 
           <p className="text-[11px] text-slate-400 leading-relaxed">
