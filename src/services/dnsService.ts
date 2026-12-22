@@ -591,9 +591,6 @@ export async function analyzeBIMI(domain: string, preferredSelector?: string): P
           validFrom: vmcData.validFrom,
           validTo: vmcData.validTo,
           serialNumber: vmcData.serialNumber,
-          markTypeOid: vmcData.markTypeOid,
-          markType: vmcData.markType,
-          blueCheckmarkEligible: Boolean(vmcData.blueCheckmarkEligible),
           message: vmcData.message,
         };
 
@@ -610,16 +607,6 @@ export async function analyzeBIMI(domain: string, preferredSelector?: string): P
             description: `Based on advisory guidance preferred by Gmail (not officially documented by Google), consider including Organization (O), Locality (L), State/Province (ST), and Country (C) in the Subject Distinguished Name. Currently missing: ${vmcData.missingAttributes.join(', ')}.`,
           });
           status = 'warning';
-        }
-
-        if (!vmcData.blueCheckmarkEligible) {
-          const detectedLabel = vmcData.markType ? `"${vmcData.markType}"` : 'Not Found';
-          issues.push(
-            `Mark Type Check (OID 1.3.6.1.4.1.53087.1.13 = ${detectedLabel}): Gmail only displays the blue verified checkmark for "Registered Mark" or "Government Mark" Verified Mark Certificates. "Prior Use Mark" and "Modified Registered Mark" do not receive the blue checkmark.`
-          );
-          recommendations.push(
-            'To qualify for the Gmail blue verified checkmark, use a VMC issued with Subject OID 1.3.6.1.4.1.53087.1.13 set to "Registered Mark" or "Government Mark".'
-          );
         }
       } else {
         const errData = await vmcRes.json().catch(() => ({}));
