@@ -6,7 +6,6 @@ export function validateSvgTinyPs(svgString: string): SvgValidationResult {
   const sizeBytes = new Blob([raw]).size;
 
   // Trackers
-  let hasXmlDecl = false;
   let hasDoctype = false;
   let version = '';
   let baseProfile = '';
@@ -19,30 +18,7 @@ export function validateSvgTinyPs(svgString: string): SvgValidationResult {
   let elementCount = 0;
   let parsedDimensions: { width: number; height: number } | undefined;
 
-  // 1. Check XML Declaration
-  if (/^<\?xml\s+version=["']1\.[0-9]["']/i.test(raw)) {
-    hasXmlDecl = true;
-    checks.push({
-      id: 'xml-decl',
-      title: 'XML Declaration',
-      category: 'structure',
-      status: 'pass',
-      message: 'Valid XML declaration found at start of file.',
-      lineSnippet: raw.slice(0, Math.min(raw.indexOf('>') + 1, 80)),
-    });
-  } else {
-    checks.push({
-      id: 'xml-decl',
-      title: 'XML Declaration',
-      category: 'structure',
-      status: 'fail',
-      message: 'Missing or malformed XML declaration at start of file.',
-      details: 'SVG Tiny P/S requires the file to begin with <?xml version="1.0" encoding="utf-8"?>.',
-      fixGuide: 'Add `<?xml version="1.0" encoding="utf-8"?>` as the very first line of your SVG file.',
-    });
-  }
-
-  // 2. Check DOCTYPE (PROHIBITED)
+  // 1. Check DOCTYPE (PROHIBITED)
   if (/<!DOCTYPE/i.test(raw)) {
     hasDoctype = true;
     const doctypeMatch = raw.match(/<!DOCTYPE[^>]+>/i);
@@ -467,7 +443,6 @@ export function validateSvgTinyPs(svgString: string): SvgValidationResult {
 
   return assembleResult(
     !parseError &&
-      hasXmlDecl &&
       !hasDoctype &&
       version === '1.2' &&
       baseProfile === 'tiny-ps' &&
