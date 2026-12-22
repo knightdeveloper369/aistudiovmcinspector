@@ -4,11 +4,9 @@ import dns from 'dns/promises';
 const app = express();
 app.use(express.json({ limit: '15mb' }));
 
-// Helper: DNS Resolver with custom fallback
 const resolver = new dns.Resolver();
 resolver.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
 
-// API 1: Query DNS TXT records
 app.get('/api/dns', async (req, res) => {
   const hostname = req.query.name as string;
   const type = ((req.query.type as string) || 'TXT').toUpperCase();
@@ -31,7 +29,7 @@ app.get('/api/dns', async (req, res) => {
       const records = await resolver.resolveMx(cleanHost);
       return res.json({ name: cleanHost, type: 'MX', records });
     } else {
-      return res.status(400).json({ error: `Unsupported record type ${type}` });
+      return res.status(400).json({ error: 'Unsupported record type ' + type });
     }
   } catch (err: any) {
     const code = err.code || 'UNKNOWN';
@@ -45,7 +43,6 @@ app.get('/api/dns', async (req, res) => {
   }
 });
 
-// API 2: Fetch remote hosted SVG securely
 app.post('/api/fetch-svg', async (req, res) => {
   const { url } = req.body;
 
@@ -94,7 +91,7 @@ app.post('/api/fetch-svg', async (req, res) => {
 
     if (!response.ok) {
       return res.status(response.status).json({
-        error: `HTTP ${response.status} ${response.statusText}`,
+        error: 'HTTP ' + response.status + ' ' + response.statusText,
         statusCode: response.status,
         url
       });
@@ -122,7 +119,74 @@ app.post('/api/fetch-svg', async (req, res) => {
   }
 });
 
-// API 3: Inspect VMC PEM Certificate and validate Subject DN (Google Gmail Requirement)
+function extractMarkTypeFromDer(rawDer: Buffer): {
+  markTypeOid: string;
+  markType?: string;
+  blueCheckmarkEligible: boolean;
+} {
+  const oidBytes = Buffer.from([0x06, 0x0a, 0x2b, 0x06, 0x01, 0x04, 0x01, 0x83, 0x9e, 0x57, 0x01, 0x0d]);
+  const idx = rawDer.indexOf(oidBytes);
+
+  if (idx === -1) {
+    return {
+      markTypeOid: '1.3.6.1.4.1.53087.1.13',
+      markType: undefined,
+      blueCheckmarkEligible: false
+    };
+  }
+
+  let pos = idx + oidBytes.length;
+  let extractedValue = '';
+
+  if (pos + 2 < rawDer.length) {
+    const tag = rawDer[pos];
+    let len = rawDer[pos + 1];
+    let headerLen = 2;
+
+    if (len & 0x80) {
+      const numLenBytes = len & 0x7f;
+      len = 0;
+      for (let i = 0; i < numLenBytes; i++) {
+        len = (len << 8) | rawDer[pos + 2 + i];
+      }
+      headerLen = 2 + numLenBytes;
+    }
+
+    const valStart = pos + headerLen;
+    const valEnd = Math.min(valStart + len, rawDer.length);
+    const valBuf = rawDer.subarray(valStart, valEnd);
+
+    if (tag === 0x1e) {
+      extractedValue = valBuf.swap16().toString('utf16le').trim();
+    } else {
+      extractedValue = valBuf.toString('utf8').replace(/[^\x20-\x7E]/g, '').trim();
+    }
+  }
+
+  const nearbyText = rawDer.subarray(idx, Math.min(idx + 120, rawDer.length)).toString('utf8');
+  const candidate = extractedValue || nearbyText;
+
+  let normalizedMarkType: string | undefined = extractedValue || undefined;
+  if (/Modified Registered Mark/i.test(candidate)) {
+    normalizedMarkType = 'Modified Registered Mark';
+  } else if (/Registered Mark/i.test(candidate)) {
+    normalizedMarkType = 'Registered Mark';
+  } else if (/Government Mark/i.test(candidate)) {
+    normalizedMarkType = 'Government Mark';
+  } else if (/Prior Use Mark/i.test(candidate)) {
+    normalizedMarkType = 'Prior Use Mark';
+  }
+
+  const blueCheckmarkEligible =
+    normalizedMarkType === 'Registered Mark' || normalizedMarkType === 'Government Mark';
+
+  return {
+    markTypeOid: '1.3.6.1.4.1.53087.1.13',
+    markType: normalizedMarkType,
+    blueCheckmarkEligible
+  };
+}
+
 app.post('/api/inspect-vmc', async (req, res) => {
   const { url, pemContent } = req.body;
   let pem = pemContent;
@@ -157,7 +221,7 @@ app.post('/api/inspect-vmc', async (req, res) => {
 
       if (!response.ok) {
         return res.status(response.status).json({
-          error: `Failed to fetch VMC certificate: HTTP ${response.status}`,
+          error: 'Failed to fetch VMC certificate: HTTP ' + response.status,
           url
         });
       }
@@ -177,11 +241,11 @@ app.post('/api/inspect-vmc', async (req, res) => {
     const rawSubject = cert.subject;
 
     const parseSubjectAttr = (key: string): string | undefined => {
-      const lineMatch = rawSubject.match(new RegExp(`(?:^|\\n)${key}=([^\\n]+)`, 'i'));
+      const lineMatch = rawSubject.match(new RegExp('(?:^|\\n)' + key + '=([^\\n]+)', 'i'));
       if (lineMatch) {
         return lineMatch[1].replace(/\\,/g, ',').replace(/\\\\/g, '\\').trim();
       }
-      const fallbackMatch = rawSubject.match(new RegExp(`(?:^|/|,\\s*)${key}=([^/]+?)(?=[,/]|$)`, 'i'));
+      const fallbackMatch = rawSubject.match(new RegExp('(?:^|/|,\\s*)' + key + '=([^/]+?)(?=[,/]|$)', 'i'));
       return fallbackMatch ? fallbackMatch[1].replace(/\\,/g, ',').trim() : undefined;
     };
 
@@ -197,6 +261,7 @@ app.post('/api/inspect-vmc', async (req, res) => {
     if (!country) missingAttributes.push('Country (C)');
 
     const allRequiredPresent = missingAttributes.length === 0;
+    const { markTypeOid, markType, blueCheckmarkEligible } = extractMarkTypeFromDer(cert.raw);
 
     return res.json({
       url,
@@ -214,11 +279,14 @@ app.post('/api/inspect-vmc', async (req, res) => {
       },
       missingAttributes,
       allRequiredPresent,
-      googleGmailCompliant: allRequiredPresent,
+      markTypeOid,
+      markType,
+      blueCheckmarkEligible,
+      googleGmailCompliant: allRequiredPresent && blueCheckmarkEligible,
       status: allRequiredPresent ? 'compliant' : 'non-compliant',
       message: allRequiredPresent
         ? 'VMC certificate Subject DN satisfies Google Gmail requirements (Org, Locality, State, Country present).'
-        : `Google Gmail Requirement Violated: Missing ${missingAttributes.join(', ')} in Subject DN.`
+        : 'Google Gmail Requirement Violated: Missing ' + missingAttributes.join(', ') + ' in Subject DN.'
     });
   } catch (err: any) {
     return res.status(500).json({
